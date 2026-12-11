@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Real Time Publicis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,600;1,700&display=block">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="bg">
+      <!-- El video del país lo pone js/plantilla.js según ?pais= -->
+      <video id="tpl-video" class="bg-item" autoplay muted playsinline preload="auto"></video>
+      <canvas id="tpl-canvas" class="bg-item tpl-canvas"></canvas>
+    </div>
+    <div id="layers"></div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/plantilla.js"></script>
+  <script src="js/ad.js"></script>
+</body>
+</html>
