@@ -172,15 +172,43 @@
     var photoChanged = nd.foto !== data.foto;
     data = nd;
     contentReady = !!(data.frase || data.nombre || data.foto);
-    if (photoChanged && data.foto) {
-      photoReady = false;
-      var img = new Image();
-      img.onload = function () { if (img === photoImg) { photoReady = true; buildContent(); } };
-      img.onerror = function () { try { console.log('[plantilla] no se pudo cargar la foto', img.src); } catch (e) {} };
-      photoImg = img;
-      img.src = data.foto;
-    }
+    if (photoChanged && data.foto) loadPhoto(photoUrls(data.foto), 0);
     buildContent();
+  }
+
+  /* ---------- Carga de la foto ----------
+     Google Drive rechaza las imágenes incrustadas cuando el navegador envía
+     el "referrer" (la URL de esta página), por eso se piden sin referrer.
+     Si la primera URL falla, se prueba la de miniaturas de Drive. */
+  function driveId(url) {
+    var m = String(url).match(/googleusercontent\.com\/d\/([\w-]+)/) ||
+            String(url).match(/[?&]id=([\w-]+)/) ||
+            String(url).match(/\/file\/d\/([\w-]+)/);
+    return m ? m[1] : '';
+  }
+
+  function photoUrls(url) {
+    var id = driveId(url);
+    if (!id) return [url];
+    return [
+      'https://lh3.googleusercontent.com/d/' + id + '=w1200',
+      'https://drive.google.com/thumbnail?id=' + id + '&sz=w1200',
+      url
+    ];
+  }
+
+  function loadPhoto(urls, i) {
+    photoReady = false;
+    if (i >= urls.length) {
+      try { console.log('[plantilla] no se pudo cargar la foto', urls[urls.length - 1]); } catch (e) {}
+      return;
+    }
+    var img = new Image();
+    try { img.referrerPolicy = 'no-referrer'; } catch (e) {}
+    img.onload = function () { if (img === photoImg) { photoReady = true; buildContent(); } };
+    img.onerror = function () { if (img === photoImg) loadPhoto(urls, i + 1); };
+    photoImg = img;
+    img.src = urls[i];
   }
 
   /* ---------- Render por fotograma ---------- */
