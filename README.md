@@ -36,6 +36,8 @@ El país se elige con la URL:
 
 Sin `?pais=`, o con un país que no existe, se usa `plantillas.porDefecto` de `js/config.js`.
 
+Cada pantalla muestra solo los registros de la hoja cuya columna **Pais** coincide con el país de la URL (sin importar mayúsculas ni tildes) y que tengan `Permitido = TRUE`. Si un país no tiene registros, se ve solo el video, sin foto ni textos.
+
 Cada país necesita su video en `assets/` y su mapa de revelado en `js/mapas/`. Para agregar o actualizar uno:
 
 ```

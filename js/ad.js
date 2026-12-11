@@ -969,6 +969,12 @@
       window.dispatchEvent(new CustomEvent('alad:data', { detail: apiData }));
     } catch (e) {}
   }
+  function normPais(s) {
+    s = String(s == null ? '' : s).toLowerCase().trim();
+    try { s = s.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) {}
+    return s.replace(/[^a-z0-9_-]/g, '');
+  }
+
   function fetchApiResource(res) {
     if (!res || !res.url) return;
     var cached = apiCacheGet(res);
@@ -1018,17 +1024,28 @@
           return item["Permitido"] && String(item["Permitido"]).toUpperCase() === "TRUE";
         });
 
-        console.log("Datos listos desde Google Sheets (solo permitidos):", j);
+        // Filtrar por el país de la pantalla (?pais= en la URL, ver js/plantilla.js).
+        // Compara sin mayúsculas ni tildes: "Panamá" = "panama".
+        var paisPantalla = normPais(window.ALAD_PAIS);
+        if (paisPantalla) {
+          j = j.filter(function(item) {
+            return normPais(item["Pais"] != null ? item["Pais"] : item["País"]) === paisPantalla;
+          });
+        }
+
+        console.log("Datos listos desde Google Sheets (permitidos" + (paisPantalla ? ", país " + paisPantalla : "") + "):", j);
         
         if (j.length > 0) {
           if (res.rotateInterval) clearInterval(res.rotateInterval);
           
           // Recuperar el último índice mostrado desde localStorage
-          var savedIdx = parseInt(localStorage.getItem('alac_rotate_idx_' + res.id) || '0', 10);
+          // (un contador por país, para que cada país recorra su propia lista)
+          var rotKey = 'alac_rotate_idx_' + res.id + (paisPantalla ? '_' + paisPantalla : '');
+          var savedIdx = parseInt(localStorage.getItem(rotKey) || '0', 10);
           var baseIdx = savedIdx % j.length;
-          
+
           // Preparar el siguiente índice para la próxima vez que se abra la página
-          localStorage.setItem('alac_rotate_idx_' + res.id, (baseIdx + 1).toString());
+          localStorage.setItem(rotKey, (baseIdx + 1).toString());
 
           var rotateIdx = baseIdx;
           
