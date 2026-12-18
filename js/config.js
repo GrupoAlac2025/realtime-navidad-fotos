@@ -53,7 +53,13 @@ window.ALAD_CONFIG = {
     "porDefecto": "bolivia",
     "bolivia": { "video": "assets/bolivia-plantilla.mp4", "mapa": "js/mapas/bolivia.js" },
     "ecuador": { "video": "assets/ecuador-plantilla.mp4", "mapa": "js/mapas/ecuador.js" },
-    "panama":  { "video": "assets/panama-plantilla.mp4",  "mapa": "js/mapas/panama.js" }
+    "panama":  {
+      "video": "assets/panama-plantilla.mp4",
+      "mapa": "js/mapas/panama.js",
+      "foto":   { "x": 43, "y": 41, "width": 523, "height": 486 },
+      "frase":  { "x": 660, "y": 104, "width": 705, "height": 270, "fontSize": 83, "minFontSize": 32 },
+      "nombre": { "x": 672, "y": 397, "width": 287, "height": 59,  "fontSize": 22, "minFontSize": 11 }
+    }
   },
   // Foto y textos dibujados sobre el video (js/plantilla.js), comunes a todos los países.
   // Coordenadas en píxeles del video original (768x320).

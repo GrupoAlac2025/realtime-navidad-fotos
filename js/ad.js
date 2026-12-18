@@ -971,7 +971,7 @@
   }
   function normPais(s) {
     s = String(s == null ? '' : s).toLowerCase().trim();
-    try { s = s.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) {}
+    try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
     return s.replace(/[^a-z0-9_-]/g, '');
   }
 
@@ -1008,6 +1008,11 @@
             }
             
             obj[col.label] = val;
+
+            // Mapeamos la columna de Mensaje (ej. "Mensaje (máx. 10 palabras)") al campo "Frase"
+            if (col.label && (col.label === "Frase" || col.label.toLowerCase().indexOf("mensaje") !== -1) && typeof val === "string" && val.trim() !== "") {
+              obj["Frase"] = val.trim();
+            }
 
             // Separamos Nombre y Cargo
             if (col.label && col.label.indexOf("Nombre y cargo") !== -1 && typeof val === "string") {
