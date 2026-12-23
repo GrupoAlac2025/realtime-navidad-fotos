@@ -60,10 +60,13 @@
   var reveal = null;                     // Uint8Array con el fotograma de revelado por píxel
   var holeCanvas, alphaCanvas, alphaCtx, alphaData;
   var content = document.createElement('canvas');
+  var prevContent = document.createElement('canvas');
   var photoLayer = document.createElement('canvas');
 
   var data = { foto: '', frase: '', nombre: '' };
-  var photoImg = null, photoReady = false, contentReady = false;
+  var photoImg = null, photoReady = false, contentReady = false, hasData = false;
+  var loadSeq = 0;
+  var fadeStart = 0, fadeDur = 450, fading = false;
   var lastDrawn = -1, dirty = true;
 
   function fill(tpl, api) {
@@ -163,6 +166,41 @@
     lastDrawn = -1;
   }
 
+  function snapshotPrev() {
+    if (!content.width || !content.height) return;
+    prevContent.width = content.width;
+    prevContent.height = content.height;
+    var pctx = prevContent.getContext('2d');
+    pctx.clearRect(0, 0, prevContent.width, prevContent.height);
+    pctx.drawImage(content, 0, 0);
+  }
+
+  function startCrossfade() {
+    fadeStart = performance.now ? performance.now() : Date.now();
+    fading = true;
+    dirty = true;
+    var animate = function () {
+      if (!fading) return;
+      if (video) render(frameOf(video.currentTime));
+      if (fading) requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+  }
+
+  function preloadPhoto(urls, i, seq, cb) {
+    if (seq !== loadSeq) return;
+    if (i >= urls.length) {
+      try { console.log('[plantilla] no se pudo cargar la foto', urls[urls.length - 1]); } catch (e) {}
+      cb(null);
+      return;
+    }
+    var img = new Image();
+    try { img.referrerPolicy = 'no-referrer'; } catch (e) {}
+    img.onload = function () { if (seq === loadSeq) cb(img); };
+    img.onerror = function () { if (seq === loadSeq) preloadPhoto(urls, i + 1, seq, cb); };
+    img.src = urls[i];
+  }
+
   function setData(api) {
     var nd = {
       foto: fill(P.fotoToken || '{Foto}', api),
@@ -170,10 +208,39 @@
       nombre: fill(P.nombre && P.nombre.text, api)
     };
     var photoChanged = nd.foto !== data.foto;
-    data = nd;
-    contentReady = !!(data.frase || data.nombre || data.foto);
-    if (photoChanged && data.foto) loadPhoto(photoUrls(data.foto), 0);
-    buildContent();
+    var textChanged = nd.frase !== data.frase || nd.nombre !== data.nombre;
+    if (hasData && !photoChanged && !textChanged) return;
+
+    // Primera carga: dibujar de inmediato para que esté listo antes del revelado
+    if (!hasData) {
+      hasData = true;
+      data = nd;
+      contentReady = !!(data.frase || data.nombre || data.foto);
+      if (data.foto) loadPhoto(photoUrls(data.foto), 0);
+      buildContent();
+      return;
+    }
+
+    // Rotación posterior (>10s): precargar la nueva foto y hacer fundido suave
+    var seq = ++loadSeq;
+    var applyNext = function (img) {
+      if (seq !== loadSeq) return;
+      snapshotPrev();
+      data = nd;
+      contentReady = !!(data.frase || data.nombre || data.foto);
+      if (photoChanged) {
+        photoImg = img;
+        photoReady = !!img;
+      }
+      buildContent();
+      startCrossfade();
+    };
+
+    if (photoChanged && nd.foto) {
+      preloadPhoto(photoUrls(nd.foto), 0, seq, applyNext);
+    } else {
+      applyNext(photoChanged ? null : photoImg);
+    }
   }
 
   /* ---------- Carga de la foto ----------
@@ -216,10 +283,25 @@
     if (!reveal || !contentReady) { out.style.opacity = '0'; return; }
     out.style.opacity = '1';
     var state = frame < FROM ? 'none' : frame > TO + 1 ? 'full' : 'mask';
-    if (state !== 'mask' && !dirty && lastDrawn === state) return;
+    if (state !== 'mask' && !fading && !dirty && lastDrawn === state) return;
     octx.clearRect(0, 0, out.width, out.height);
-    if (state === 'none') { lastDrawn = state; dirty = false; return; }
-    octx.drawImage(content, 0, 0);
+    if (state === 'none') { lastDrawn = state; dirty = false; fading = false; return; }
+    if (fading && state === 'full') {
+      var now = performance.now ? performance.now() : Date.now();
+      var t = Math.min(1, (now - fadeStart) / fadeDur);
+      var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      if (prevContent.width && e < 1) {
+        octx.globalAlpha = 1 - e;
+        octx.drawImage(prevContent, 0, 0);
+      }
+      octx.globalAlpha = e;
+      octx.drawImage(content, 0, 0);
+      octx.globalAlpha = 1;
+      if (t >= 1) fading = false;
+    } else {
+      fading = false;
+      octx.drawImage(content, 0, 0);
+    }
     if (state === 'mask') {
       var a = alphaData.data;
       for (var i = 0, p = 3; i < reveal.length; i++, p += 4) {

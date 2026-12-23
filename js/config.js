@@ -44,6 +44,9 @@ window.ALAD_CONFIG = {
     "refresh": 15
   },
   "apiRefreshMin": 1,
+  // Rotación automática cuando el aviso permanece más de 10 s en pantalla
+  "rotateAfterSec": 10,
+  "rotateIntervalSec": 6,
   // Plantilla por país, elegida con la URL: index.html?pais=ecuador
   // Si no viene ?pais= (o no existe), se usa "porDefecto".
   // Cada país puede sobrescribir "foto", "frase", "nombre" o "fotoPosicion",

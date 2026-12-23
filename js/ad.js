@@ -1041,7 +1041,8 @@
         console.log("Datos listos desde Google Sheets (permitidos" + (paisPantalla ? ", país " + paisPantalla : "") + "):", j);
         
         if (j.length > 0) {
-          if (res.rotateInterval) clearInterval(res.rotateInterval);
+          if (res.rotateTimeout) { clearTimeout(res.rotateTimeout); res.rotateTimeout = null; }
+          if (res.rotateInterval) { clearInterval(res.rotateInterval); res.rotateInterval = null; }
           
           // Recuperar el último índice mostrado desde localStorage
           // (un contador por país, para que cada país recorra su propia lista)
@@ -1050,7 +1051,7 @@
           var baseIdx = savedIdx % j.length;
 
           // Preparar el siguiente índice para la próxima vez que se abra la página
-          localStorage.setItem(rotKey, (baseIdx + 1).toString());
+          localStorage.setItem(rotKey, ((baseIdx + 1) % j.length).toString());
 
           var rotateIdx = baseIdx;
           
@@ -1058,6 +1059,28 @@
           applyApiFields(res, fakeArray);
           apiCacheSet(res, fakeArray);
           tick();
+
+          // Si el aviso permanece más de 10 s en pantalla y hay más de 1 registro,
+          // rotar automáticamente por todos los contenidos (foto, frase y nombre).
+          if (j.length > 1) {
+            var startAfterMs = (C.rotateAfterSec != null ? C.rotateAfterSec : 10) * 1000;
+            var everyMs = (C.rotateIntervalSec != null ? C.rotateIntervalSec : 6) * 1000;
+            var delayMs = Math.max(0, startAfterMs - (Date.now() - AD_START));
+
+            var advance = function () {
+              rotateIdx = (rotateIdx + 1) % j.length;
+              localStorage.setItem(rotKey, ((rotateIdx + 1) % j.length).toString());
+              var nextArr = [ j[rotateIdx] ];
+              applyApiFields(res, nextArr);
+              apiCacheSet(res, nextArr);
+              tick();
+            };
+
+            res.rotateTimeout = setTimeout(function () {
+              advance();
+              res.rotateInterval = setInterval(advance, everyMs);
+            }, delayMs);
+          }
         } else {
           applyApiFields(res, j);
           apiCacheSet(res, j);
